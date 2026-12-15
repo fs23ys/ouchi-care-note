@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>通知の最初の設定 | おうちケアノート</title>
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+         background: #faf8f3; color: #2c2c2c; line-height: 1.7; }
+  main { max-width: 680px; margin: 0 auto; padding: 1.5rem 1.1rem 4rem; }
+  h1 { font-size: 1.5rem; margin: 0 0 0.3rem; }
+  h2 { font-size: 1.15rem; margin: 2rem 0 0.5rem; display: flex; gap: 0.5rem; align-items: center; }
+  .num { display: inline-flex; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: #4a6b4c; color: white;
+         align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+  p, li { font-size: 1rem; }
+  .lead { color: #555; }
+  .box { background: white; border-radius: 14px; padding: 1rem; box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin: 0.75rem 0; }
+  .warn { background: #fef3e7; color: #7a4510; border-radius: 12px; padding: 0.8rem 1rem; }
+  .ok { background: #eaf4ed; color: #2f5d3d; border-radius: 12px; padding: 0.8rem 1rem; }
+  button, .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.2rem;
+         border-radius: 12px; border: none; background: #4a6b4c; color: white; font-size: 1rem; font-weight: 700;
+         text-decoration: none; cursor: pointer; font-family: inherit; }
+  button.sub { background: #ecebe6; color: #2c2c2c; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  label { font-weight: 700; display: block; margin: 0.8rem 0 0.3rem; }
+  textarea { width: 100%; font-family: ui-monospace, Menlo, monospace; font-size: 14px; padding: 0.6rem;
+         border: 1.5px solid #dedad2; border-radius: 10px; background: #fbfaf7; resize: none; word-break: break-all; }
+  .row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
+  code { background: #f1efe9; padding: 0.1rem 0.35rem; border-radius: 6px; font-size: 0.95em; }
+  ol { padding-left: 1.3rem; }
+  a { color: #3b6b3f; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🔔 通知の最初の設定</h1>
+  <p class="lead">期限が来たタスクを毎朝スマホに知らせるための準備です。<b>1回だけ</b>やれば、あとは自動で動きます。パソコンでやるのがおすすめです（10分くらい）。</p>
+
+  <div class="warn">ここで作る「秘密鍵」は、通知を送る権限そのものです。GitHub の設定画面以外には貼らないでください（メールやチャット、Claude にも送らないでください）。このページは鍵をどこにも送信・保存しません。</div>
+
+  <h2><span class="num">1</span>鍵を作る</h2>
+  <div class="box">
+    <p>ボタンを押すと、このブラウザの中で「公開鍵」と「秘密鍵」の組が作られます。</p>
+    <button type="button" id="gen">鍵を作る</button>
+    <div id="keys" hidden>
+      <label for="pub">公開鍵（アプリに置く鍵・見られても大丈夫）</label>
+      <textarea id="pub" rows="3" readonly></textarea>
+      <label for="priv">秘密鍵（GitHub の Secrets だけに貼る）</label>
+      <textarea id="priv" rows="2" readonly></textarea>
+      <p style="font-size:0.9rem;color:#666">このページを閉じたり、もう一度「鍵を作る」を押したりすると、別の鍵になります。手順2と3は同じ組の鍵で続けてやってください。</p>
+    </div>
+  </div>
+
+  <h2><span class="num">2</span>公開鍵を GitHub に置く</h2>
+  <div class="box">
+    <p>下のボタンで GitHub の「新しいファイル」画面が開き、ファイル名 <code>push-public-key.txt</code> と中身（公開鍵）が入った状態になります。そのまま緑の <b>Commit changes…</b> → <b>Commit changes</b> を押してください。</p>
+    <div class="row"><a class="btn" id="newFile" href="#" target="_blank" rel="noopener" aria-disabled="true">GitHub でファイルを作る</a></div>
+    <p style="font-size:0.9rem;color:#666">うまく開かないとき：リポジトリの画面で <b>Add file → Create new file</b> を選び、名前を <code>push-public-key.txt</code> にして公開鍵を貼り、Commit してください。すでにこのファイルがあるときは、中身を新しい公開鍵に書き換えてください。</p>
+  </div>
+
+  <h2><span class="num">3</span>秘密鍵を GitHub の Secrets に保存する</h2>
+  <div class="box">
+    <ol>
+      <li><button type="button" class="sub" id="copyPriv" disabled>秘密鍵をコピー</button></li>
+      <li><a id="secretLink" href="#" target="_blank" rel="noopener">GitHub の Secrets の画面</a>を開く（Settings → Secrets and variables → Actions → <b>New repository secret</b>）</li>
+      <li><b>Name</b> に <code>VAPID_PRIVATE_KEY</code> と入れる</li>
+      <li><b>Secret</b> にコピーした秘密鍵を貼って <b>Add secret</b> を押す</li>
+    </ol>
+  </div>
+
+  <h2><span class="num">4</span>iPhone で通知をオンにする</h2>
+  <div class="box">
+    <ol>
+      <li>iPhone の Safari で <a id="appLink" href="./">おうちケアノート</a> を開く</li>
+      <li>共有ボタン（□に↑）→「ホーム画面に追加」</li>
+      <li>ホーム画面の「おうちケア」から開き、右上の 🔔 →「通知をオンにする」→「許可」</li>
+    </ol>
+    <p>使う端末（家族のスマホなど）ごとに、この手順4をやってください。</p>
+  </div>
+
+  <h2><span class="num">5</span>届くか試す</h2>
+  <div class="box">
+    <ol>
+      <li><a id="actionsLink" href="#" target="_blank" rel="noopener">GitHub の Actions</a> で「期限のお知らせ」を選ぶ</li>
+      <li><b>Run workflow</b> → そのまま緑の <b>Run workflow</b> を押す</li>
+      <li>1分ほどで iPhone に「テスト通知」が届けば完了です</li>
+    </ol>
+    <p>このあとは毎朝8時ごろ、期限切れと今日までのタスクがあるときだけ通知が届きます。</p>
+  </div>
+</main>
+
+<script>
+(function () {
+  // GitHub Pages の住所から「持ち主/リポジトリ」を求める（例: fs23ys.github.io/ouchi-care-note）
+  const owner = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : 'fs23ys';
+  const repo = location.pathname.split('/').filter(Boolean)[0] || 'ouchi-care-note';
+  const gh = `https://github.com/${owner}/${repo}`;
+  document.getElementById('secretLink').href = `${gh}/settings/secrets/actions/new`;
+  document.getElementById('actionsLink').href = `${gh}/actions/workflows/remind.yml`;
+
+  const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const fromB64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+
+  async function copy(text, btn) {
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) { const t = document.getElementById('priv'); t.focus(); t.select(); document.execCommand('copy'); }
+    const old = btn.textContent; btn.textContent = 'コピーしました ✓';
+    setTimeout(() => { btn.textContent = old; }, 2000);
+  }
+
+  let priv = '';
+  document.getElementById('gen').addEventListener('click', async (e) => {
+    if (priv && !confirm('作り直すと、さっきの鍵は使えなくなります。作り直しますか？')) return;
+    try {
+      const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+      const jwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
+      const raw = new Uint8Array(65);
+      raw[0] = 4; raw.set(fromB64u(jwk.x), 1); raw.set(fromB64u(jwk.y), 33);
+      const pub = b64u(raw);
+      priv = jwk.d;
+      document.getElementById('pub').value = pub;
+      document.getElementById('priv').value = priv;
+      document.getElementById('keys').hidden = false;
+      document.getElementById('copyPriv').disabled = false;
+      const link = document.getElementById('newFile');
+      link.href = `${gh}/new/main?filename=push-public-key.txt&value=${encodeURIComponent(pub)}`;
+      link.removeAttribute('aria-disabled');
+      e.target.textContent = '鍵を作り直す';
+    } catch (err) {
+      alert('このブラウザでは鍵を作れませんでした。Chrome か Safari の新しい版でお試しください。');
+    }
+  });
+  document.getElementById('newFile').addEventListener('click', (e) => {
+    if (!priv) { e.preventDefault(); alert('先に手順1の「鍵を作る」を押してください。'); }
+  });
+  document.getElementById('copyPriv').addEventListener('click', (e) => copy(priv, e.target));
+})();
+</script>
+</body>
+</html>
