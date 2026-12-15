@@ -15,7 +15,8 @@ on:
         default: true
 
 permissions:
-  contents: read
+  contents: write  # 鍵の組が合わないとき、push-public-key.txt を秘密鍵に合わせて書き換えるため
+  pages: write     # 書き換えたあと、アプリのページをすぐ作り直してもらうため
   actions: write   # 定期実行が止まらないように、自分自身を再有効化するため
 
 concurrency:
@@ -34,6 +35,7 @@ jobs:
       - name: 通知を送る
         env:
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
           TEST_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
         run: node .github/scripts/send-reminders.mjs
       # 公開リポジトリは60日間更新がないと定期実行が自動で止まるため、実行のたびに有効化し直す

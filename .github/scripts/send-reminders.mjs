@@ -28,6 +28,32 @@ async function removeSubscription(id) {
   return res.ok;
 }
 
+// 公開鍵のファイルを、Secrets の秘密鍵に合う公開鍵に書き換える（公開鍵は見られても大丈夫な値）
+// GitHub Actions の中で、リポジトリへの書き込みが許されているときだけ動く
+async function updatePinnedKey(publicKeyB64) {
+  const token = process.env.GITHUB_TOKEN, repo = process.env.GITHUB_REPOSITORY;
+  if (!token || !repo) return false;
+  const api = process.env.GITHUB_API_URL || 'https://api.github.com';
+  const branch = process.env.GITHUB_REF_NAME || 'main';
+  const headers = { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json', 'User-Agent': 'ouchi-care-note-reminders' };
+  const url = `${api}/repos/${repo}/contents/push-public-key.txt`;
+  const cur = await fetch(`${url}?ref=${encodeURIComponent(branch)}`, { headers });
+  const sha = cur.ok ? (await cur.json()).sha : undefined;
+  const put = await fetch(url, {
+    method: 'PUT', headers,
+    body: JSON.stringify({
+      message: '通知の公開鍵を Secrets の秘密鍵に合わせる',
+      content: Buffer.from(publicKeyB64 + '\n').toString('base64'),
+      branch, ...(sha ? { sha } : {}),
+    }),
+  });
+  if (!put.ok) { console.log(`鍵のファイルを書き換えられませんでした（HTTP ${put.status}）`); return false; }
+  // アプリ（GitHub Pages）にすぐ反映されるように、ページの作り直しを頼む（失敗しても数分で反映されることが多い）
+  const build = await fetch(`${api}/repos/${repo}/pages/builds`, { method: 'POST', headers }).catch(() => null);
+  if (!build || !build.ok) console.log('ページの作り直しを頼めませんでした（そのうち反映されます）');
+  return true;
+}
+
 async function main() {
   if (!privateKey) {
     notice('通知の設定がまだです（Secrets に VAPID_PRIVATE_KEY がありません）。setup.html の手順で設定してください。');
@@ -41,9 +67,17 @@ async function main() {
   }
   let pinned = '';
   try { pinned = fs.readFileSync('push-public-key.txt', 'utf8').trim(); } catch { /* なし */ }
-  if (!pinned) return fail('push-public-key.txt がリポジトリにありません。setup.html の手順2をやってください。');
-  if (!b64u.decode(pinned).equals(publicKey)) {
-    return fail('push-public-key.txt と VAPID_PRIVATE_KEY が別の組み合わせです。setup.html で同じときに作った2つを使ってください。');
+  let samePair = false;
+  try { samePair = !!pinned && b64u.decode(pinned).equals(publicKey); } catch { /* 読めない中身 */ }
+  if (!samePair) {
+    // 鍵の組が合わないとき（または公開鍵のファイルがないとき）は、秘密鍵に合わせて公開鍵のファイルを書き換える。
+    // 端末は今の登録が古い鍵のままなので、ここでは送らない（アプリを開くと新しい鍵で登録し直す）。
+    if (await updatePinnedKey(b64u.encode(publicKey))) {
+      return notice('公開鍵のファイル（push-public-key.txt）を、Secrets の秘密鍵に合わせて書き換えました。2〜3分待ってから iPhone でアプリを一度開き（🔔が「オン」になっていればOK）、もう一度 Run workflow を押してください。');
+    }
+    return fail(pinned
+      ? 'push-public-key.txt と VAPID_PRIVATE_KEY が別の組み合わせです。setup.html で同じときに作った2つを使ってください。'
+      : 'push-public-key.txt がリポジトリにありません。setup.html の手順2をやってください。');
   }
 
   const res = await fetch(`${DOC_URL}?key=${API_KEY}`);
