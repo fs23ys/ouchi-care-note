@@ -72,24 +72,20 @@
   }
 
   /* ── Header ── */
+  /* にじむグラデーションや飾りの丸はやめて、くっきりした単色にする */
   .app-header {
-    background: linear-gradient(135deg, var(--sage-dark) 0%, var(--sage) 60%, #9ab89c 100%);
+    background: var(--sage-dark);
     padding: calc(1.1rem + var(--safe-top)) 1rem 2.6rem 1.25rem;
     position: relative;
-    overflow: hidden;
-  }
-  .app-header::before {
-    content: ''; position: absolute; top: -40px; right: -40px;
-    width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,0.07);
   }
   .header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; position: relative; z-index: 1; }
   .header-title {
     font-size: 1.5rem; font-weight: 700; line-height: 1.25;
-    color: white; letter-spacing: 0.04em;
+    color: #fff; letter-spacing: 0.02em;
   }
   .sync-status {
     display: inline-flex; align-items: center; gap: 0.4rem;
-    margin-top: 0.4rem; font-size: 0.8rem; color: rgba(255,255,255,0.9); font-weight: 500;
+    margin-top: 0.4rem; font-size: 0.8rem; color: #fff; font-weight: 500;
   }
   .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #aaa; transition: background 0.3s; flex-shrink: 0; }
   .sync-dot.connected { background: #7eff91; }
@@ -100,13 +96,14 @@
   .icon-btn {
     position: relative; flex-shrink: 0;
     width: var(--tap); height: var(--tap); border-radius: 50%;
-    border: none; background: rgba(255,255,255,0.18); color: white;
+    border: none; background: #fff; color: var(--sage-dark);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
     font-size: 1.35rem; display: flex; align-items: center; justify-content: center;
   }
-  .icon-btn:active { background: rgba(255,255,255,0.3); }
+  .icon-btn:active { background: var(--sage-light); }
   .bell-dot {
     position: absolute; top: 9px; right: 9px; width: 10px; height: 10px;
-    border-radius: 50%; background: #ffd04d; box-shadow: 0 0 0 2px var(--sage);
+    border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px #fff;
   }
 
   /* ── Summary bar（タップで絞り込み） ── */
