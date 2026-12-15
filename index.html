@@ -611,6 +611,10 @@ let sheetState    = null;    // 開いているシート
 let showAllDue    = false;   // 「今日やること」を全部表示するか
 const DUE_PREVIEW = 5;
 
+// 読み込みや保存に一度失敗しても、つながり直したら自動で取り戻すための目印
+let unsavedChanges = false; // 保存に失敗したままの変更がある
+let loadFailed     = false; // 開いたときの読み込みに失敗した（端末に残っていたデータを表示中）
+
 // ─── Firestore 保存（順番に1つずつ。保存中にまた変更されたら、終わってから最新を保存） ──
 let saveInFlight = false, saveQueued = false;
 async function saveData() {
@@ -624,12 +628,15 @@ async function saveData() {
       try {
         await saveToFirestore(JSON.parse(snapshot));
         lastSavedHash = snapshot;
+        unsavedChanges = false;
+        loadFailed = false;
         localStorage.setItem('ouchikea_v2', snapshot);
         setSyncStatus('connected');
       } catch (e) {
         console.error(e);
+        unsavedChanges = true;
         setSyncStatus('error');
-        showToast('❌ 保存に失敗しました。ネット接続を確認してください。');
+        showToast('❌ 保存できませんでした。つながったら自動でもう一度保存します。');
         // フォールバック: localStorageにも保存
         localStorage.setItem('ouchikea_v2', snapshot);
       }
@@ -650,16 +657,25 @@ async function pollForUpdates() {
   if (isBusy()) return; // 入力中や保存中は上書きしない（次の回に反映）
   try {
     const remote = await loadFromFirestore();
-    if (!remote || isBusy()) return;
+    if (isBusy()) return;
+    // 保存に失敗したままの変更があれば、つながった今もう一度保存する
+    if (unsavedChanges) { saveData(); return; }
+    const wasOffline = loadFailed;
+    loadFailed = false;
+    setSyncStatus('connected'); // 読めた＝つながっている（エラー表示を消す）
+    if (!remote) return;
     const remoteHash = JSON.stringify(remote);
     if (remoteHash !== lastSavedHash && remoteHash !== JSON.stringify(appData)) {
       appData = remote;
       lastSavedHash = remoteHash;
+      localStorage.setItem('ouchikea_v2', remoteHash);
       renderApp();
-      showToast('🔄 別の端末からデータが更新されました');
+      showToast(wasOffline ? '🔄 最新のデータを読み込みました' : '🔄 別の端末からデータが更新されました');
+    } else if (wasOffline) {
+      lastSavedHash = remoteHash;
     }
   } catch (e) {
-    // ポーリングエラーは無視（静かに失敗）
+    // 読めなかったときは表示を変えず、次の回にもう一度
   }
 }
 
@@ -680,8 +696,9 @@ async function startRealtimeSync() {
     setSyncStatus('connected');
   } catch (e) {
     console.error(e);
+    loadFailed = true;
     setSyncStatus('error');
-    showToast('❌ データの読み込みに失敗しました');
+    showToast('❌ 読み込めなかったので、この端末に残っている内容を表示しています');
     // フォールバック: localStorageから読む
     try {
       const raw = localStorage.getItem('ouchikea_v2');
@@ -692,8 +709,9 @@ async function startRealtimeSync() {
   }
   document.getElementById('loadingOverlay').style.display = 'none';
   renderApp();
-  // 30秒ごとに他端末の更新をチェック
+  // 30秒ごとに他端末の更新をチェック（読み込みに失敗したときは少し早めにもう一度）
   setInterval(pollForUpdates, 30000);
+  if (loadFailed) { setTimeout(pollForUpdates, 3000); setTimeout(pollForUpdates, 10000); }
   Push.syncOnOpen();
 }
 
