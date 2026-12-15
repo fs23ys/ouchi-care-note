@@ -1,0 +1,44 @@
+# 期限が来たタスクを、毎朝スマホに通知します。
+# 設定のしかたは setup.html（アプリの🔔 →「最初の設定」）を見てください。
+name: 期限のお知らせ
+
+on:
+  schedule:
+    # 毎朝 8:07（日本時間）。GitHub の混み具合で数分〜1時間ほど遅れることがあります。
+    # 時刻を変えるときは「分 時」を UTC（日本時間 − 9時間）で書きます。例: 7時なら '7 22 * * *'
+    - cron: '7 23 * * *'
+  workflow_dispatch:
+    inputs:
+      test:
+        description: 'テスト通知を送る（今日やることがなくても送ります）'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: write   # 定期実行が止まらないように、自分自身を再有効化するため
+
+concurrency:
+  group: reminders
+  cancel-in-progress: false
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 通知を送る
+        env:
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          TEST_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.test }}
+        run: node .github/scripts/send-reminders.mjs
+      # 公開リポジトリは60日間更新がないと定期実行が自動で止まるため、実行のたびに有効化し直す
+      - name: 定期実行を有効なままにする
+        if: always() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/remind.yml/enable" || echo "再有効化はスキップしました"
