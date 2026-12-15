@@ -13,7 +13,10 @@
 <meta name="apple-mobile-web-app-title" content="おうちケア">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<!-- 文字は Noto Sans JP。使う太さ（400・500・700）だけ、使う文字の分だけ読み込む -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 
 <!-- Firebase REST API方式：外部スクリプト不要 -->
 
@@ -45,7 +48,7 @@
   html.sheet-lock, html.sheet-lock body { overflow: hidden; }
 
   body {
-    font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif;
+    font-family: 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', -apple-system, BlinkMacSystemFont, sans-serif;
     background-color: #e8e4dd;
     color: var(--text-main);
     min-height: 100vh;
@@ -69,25 +72,20 @@
   }
 
   /* ── Header ── */
+  /* にじむグラデーションや飾りの丸はやめて、くっきりした単色にする */
   .app-header {
-    background: linear-gradient(135deg, var(--sage-dark) 0%, var(--sage) 60%, #9ab89c 100%);
+    background: var(--sage-dark);
     padding: calc(1.1rem + var(--safe-top)) 1rem 2.6rem 1.25rem;
     position: relative;
-    overflow: hidden;
-  }
-  .app-header::before {
-    content: ''; position: absolute; top: -40px; right: -40px;
-    width: 200px; height: 200px; border-radius: 50%; background: rgba(255,255,255,0.07);
   }
   .header-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; position: relative; z-index: 1; }
   .header-title {
-    font-family: 'DM Serif Display', serif;
-    font-size: 1.6rem; font-weight: 400; line-height: 1.2;
-    color: white; letter-spacing: 0.02em;
+    font-size: 1.5rem; font-weight: 700; line-height: 1.25;
+    color: #fff; letter-spacing: 0.02em;
   }
   .sync-status {
     display: inline-flex; align-items: center; gap: 0.4rem;
-    margin-top: 0.4rem; font-size: 0.8rem; color: rgba(255,255,255,0.9); font-weight: 500;
+    margin-top: 0.4rem; font-size: 0.8rem; color: #fff; font-weight: 500;
   }
   .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #aaa; transition: background 0.3s; flex-shrink: 0; }
   .sync-dot.connected { background: #7eff91; }
@@ -98,13 +96,14 @@
   .icon-btn {
     position: relative; flex-shrink: 0;
     width: var(--tap); height: var(--tap); border-radius: 50%;
-    border: none; background: rgba(255,255,255,0.18); color: white;
+    border: none; background: #fff; color: var(--sage-dark);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
     font-size: 1.35rem; display: flex; align-items: center; justify-content: center;
   }
-  .icon-btn:active { background: rgba(255,255,255,0.3); }
+  .icon-btn:active { background: var(--sage-light); }
   .bell-dot {
     position: absolute; top: 9px; right: 9px; width: 10px; height: 10px;
-    border-radius: 50%; background: #ffd04d; box-shadow: 0 0 0 2px var(--sage);
+    border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px #fff;
   }
 
   /* ── Summary bar（タップで絞り込み） ── */
@@ -145,7 +144,7 @@
   .filter-chip {
     display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
     background: var(--sage-light); color: var(--sage-dark); border-radius: 12px;
-    padding: 0.35rem 0.35rem 0.35rem 0.9rem; margin: 1rem 0.25rem 0; font-weight: 600; font-size: 0.95rem;
+    padding: 0.35rem 0.35rem 0.35rem 0.9rem; margin: 1rem 0.25rem 0; font-weight: 700; font-size: 0.95rem;
   }
   .filter-chip button { border: none; background: white; color: var(--sage-dark); border-radius: 10px; min-height: 40px; padding: 0 0.8rem; font-weight: 700; font-size: 0.9rem; }
 
@@ -250,7 +249,7 @@
     padding: 0.55rem 0.25rem 0.55rem 1rem; border-radius: 0 12px 12px 0;
   }
   .task-main:active { background: rgba(0,0,0,0.03); }
-  .task-name { display: block; font-size: 1.02rem; font-weight: 600; line-height: 1.4; word-break: break-word; }
+  .task-name { display: block; font-size: 1.02rem; font-weight: 700; line-height: 1.4; word-break: break-word; }
   .task-meta {
     display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.6rem;
     margin-top: 0.3rem; font-size: 0.85rem; color: var(--text-muted);
@@ -357,7 +356,7 @@
   .unit { font-size: 1rem; color: #555; }
   .chip-btn {
     min-height: 40px; border-radius: 999px; border: 1.5px solid #dedad2; background: white;
-    padding: 0 0.85rem; font-size: 0.9rem; font-weight: 600; color: var(--sage-dark);
+    padding: 0 0.85rem; font-size: 0.9rem; font-weight: 700; color: var(--sage-dark);
   }
   .chip-btn:active { background: var(--sage-light); }
   .preview-line { font-size: 0.95rem; color: #555; background: #f1efe9; border-radius: 12px; padding: 0.6rem 0.8rem; margin-bottom: 1rem; }
