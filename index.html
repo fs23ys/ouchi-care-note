@@ -21,6 +21,8 @@
   :root {
     --sage: #7c9a7e;
     --sage-light: #e8f0e8;
+    --icon-blue: #3f7fc4;   /* カテゴリの線のアイコン */
+    --icon-bg: #eaf2fb;
     --sage-dark: #4a6b4c;
     --cream: #faf8f3;
     --text-main: #2c2c2c;
@@ -215,9 +217,13 @@
   }
   .cat-toggle:active { background: #fafaf7; }
   .category-icon {
-    width: 40px; height: 40px; border-radius: 12px; background: var(--sage-light);
+    width: 40px; height: 40px; border-radius: 12px; background: var(--icon-bg);
     display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0;
   }
+  /* カテゴリの線のアイコン（青い細い線） */
+  .line-icon { width: 24px; height: 24px; color: var(--icon-blue); display: block; flex-shrink: 0; }
+  .line-icon-sm { width: 15px; height: 15px; display: inline-block; vertical-align: -2px; margin-right: 0.3em; }
+  .emoji-icon { line-height: 1; }
   .category-name { font-size: 1.05rem; font-weight: 700; flex: 1; min-width: 0; word-break: break-word; }
   .category-badge { font-size: 0.8rem; padding: 0.2rem 0.6rem; border-radius: 999px; font-weight: 700; white-space: nowrap; }
   .badge-danger { background: var(--danger-light); color: var(--danger); }
@@ -370,8 +376,9 @@
   .emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 0.4rem; }
   .emoji-btn {
     height: 48px; border: 1.5px solid #e3e0d8; border-radius: 12px; background: white; font-size: 1.35rem;
+    display: flex; align-items: center; justify-content: center;
   }
-  .emoji-btn.selected { border-color: var(--sage-dark); background: var(--sage-light); box-shadow: inset 0 0 0 1px var(--sage-dark); }
+  .emoji-btn.selected { border-color: var(--icon-blue); background: var(--icon-bg); box-shadow: inset 0 0 0 1px var(--icon-blue); }
 
   .note { font-size: 0.95rem; line-height: 1.65; color: #444; }
   .note + .note { margin-top: 0.6rem; }
@@ -746,7 +753,89 @@ function updateAppBadge(count) {
 }
 
 // ─── Render ───────────────────────────────────────────────────────────────────
-const EMOJI_OPTIONS = ['💧','👟','🚴','🌬️','🧹','🛁','🪴','🏠','🔧','🪟','🍳','🧺','🖥️','💡','🚗','🐾','📦','❄️','🚽','🧴','🔥','🌀','🛏️','👕'];
+// ─── カテゴリのアイコン（細い線の絵） ───────────────────────────────────────
+// 絵は Lucide（https://lucide.dev, ISC License, Copyright (c) Lucide Contributors）のものを使用。
+// データには今までどおり絵文字を保存し、表示するときだけ線の絵に置き換える（データの形は変えない）。
+const ICON_PATHS = {
+  'droplets': "<path d=\"M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05\"/><path d=\"M12.56 6.6A11 11 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97\"/>",
+  'washing-machine': "<path d=\"M3 6h3\"/><path d=\"M17 6h.01\"/><rect width=\"18\" height=\"20\" x=\"3\" y=\"2\" rx=\"2\"/><circle cx=\"12\" cy=\"13\" r=\"5\"/><path d=\"M12 18a2.5 2.5 0 0 0 0-5 2.5 2.5 0 0 1 0-5\"/>",
+  'snowflake': "<path d=\"m10 20-1.25-2.5L6 18\"/><path d=\"M10 4 8.75 6.5 6 6\"/><path d=\"m14 20 1.25-2.5L18 18\"/><path d=\"m14 4 1.25 2.5L18 6\"/><path d=\"m17 21-3-6h-4\"/><path d=\"m17 3-3 6 1.5 3\"/><path d=\"M2 12h6.5L10 9\"/><path d=\"m20 10-1.5 2 1.5 2\"/><path d=\"M22 12h-6.5L14 15\"/><path d=\"m4 10 1.5 2L4 14\"/><path d=\"m7 21 3-6-1.5-3\"/><path d=\"m7 3 3 6h4\"/>",
+  'wind': "<path d=\"M12.8 19.6A2 2 0 1 0 14 16H2\"/><path d=\"M17.5 8a2.5 2.5 0 1 1 2 4H2\"/><path d=\"M9.8 4.4A2 2 0 1 1 11 8H2\"/>",
+  'fan': "<path d=\"M10.827 16.379a6.082 6.082 0 0 1-8.618-7.002l5.412 1.45a6.082 6.082 0 0 1 7.002-8.618l-1.45 5.412a6.082 6.082 0 0 1 8.618 7.002l-5.412-1.45a6.082 6.082 0 0 1-7.002 8.618z\"/><path d=\"M12 12v.01\"/>",
+  'bath': "<path d=\"M10 4 8 6\"/><path d=\"M17 19v2\"/><path d=\"M2 12h20\"/><path d=\"M7 19v2\"/><path d=\"M9 5 7.621 3.621A2.121 2.121 0 0 0 4 5v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5\"/>",
+  'shower-head': "<path d=\"m4 4 2.5 2.5\"/><path d=\"M13.5 6.5a4.95 4.95 0 0 0-7 7\"/><path d=\"M15 5 5 15\"/><path d=\"M14 17v.01\"/><path d=\"M10 16v.01\"/><path d=\"M13 13v.01\"/><path d=\"M16 10v.01\"/><path d=\"M11 20v.01\"/><path d=\"M17 14v.01\"/><path d=\"M20 11v.01\"/>",
+  'toilet': "<path d=\"M7 12h13a1 1 0 0 1 1 1 5 5 0 0 1-5 5h-.598a.5.5 0 0 0-.424.765l1.544 2.47a.5.5 0 0 1-.424.765H5.402a.5.5 0 0 1-.424-.765L7 18\"/><path d=\"M8 18a5 5 0 0 1-5-5V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8\"/>",
+  'cooking-pot': "<path d=\"M2 12h20\"/><path d=\"M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\"/><path d=\"m4 8 16-4\"/><path d=\"m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8\"/>",
+  'refrigerator': "<path d=\"M5 6a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z\"/><path d=\"M5 10h14\"/><path d=\"M15 7v6\"/>",
+  'brush-cleaning': "<path d=\"m16 22-1-4\"/><path d=\"M19 14a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v1a1 1 0 0 0 1 1\"/><path d=\"M19 14H5l-1.973 6.767A1 1 0 0 0 4 22h16a1 1 0 0 0 .973-1.233z\"/><path d=\"m8 22 1-4\"/>",
+  'spray-can': "<path d=\"m12 19 8-3\"/><path d=\"M14 6h-2\"/><path d=\"M18 8.172V5a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v3.172\"/><path d=\"m20 11-8 3\"/><path d=\"M20 20a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-9a3 3 0 0 1 3-3h2a3 3 0 0 1 3 3z\"/><path d=\"M4 10h.01\"/><path d=\"M4 2h.01\"/><path d=\"M4 6h.01\"/><path d=\"M8 4h.01\"/><path d=\"M8 8h.01\"/>",
+  'trash-2': "<path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M3 6h18\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>",
+  'shopping-basket': "<path d=\"m15 11-1 9\"/><path d=\"m19 11-4-7\"/><path d=\"M2 11h20\"/><path d=\"m3.5 11 1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4\"/><path d=\"M4.5 15.5h15\"/><path d=\"m5 11 4-7\"/><path d=\"m9 11 1 9\"/>",
+  'shirt': "<path d=\"M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23\"/>",
+  'footprints': "<path d=\"M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0\"/><path d=\"M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0\"/><path d=\"M16 17h4\"/><path d=\"M4 13h4\"/>",
+  'bed': "<path d=\"M2 4v16\"/><path d=\"M2 8h18a2 2 0 0 1 2 2v10\"/><path d=\"M2 17h20\"/><path d=\"M6 8v9\"/>",
+  'sofa': "<path d=\"M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3\"/><path d=\"M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z\"/><path d=\"M4 18v2\"/><path d=\"M20 18v2\"/><path d=\"M12 4v9\"/>",
+  'grid-2x2': "<path d=\"M12 3v18\"/><path d=\"M3 12h18\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/>",
+  'house': "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>",
+  'wrench': "<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z\"/>",
+  'lightbulb': "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\"/><path d=\"M9 18h6\"/><path d=\"M10 22h4\"/>",
+  'flame': "<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\"/>",
+  'monitor': "<rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\"/><line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\"/><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\"/>",
+  'smartphone': "<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/>",
+  'bike': "<path d=\"M12 17.5v-2.672a2 2 0 0 0-.586-1.414l-2.006-2.006a.5.5 0 0 1 .053-.754l3.116-2.337a.5.5 0 0 1 .716.123l1.113 1.67a2 2 0 0 0 1.664.89H17\"/><circle cx=\"16\" cy=\"5\" r=\"1\" fill=\"currentColor\"/><circle cx=\"18.5\" cy=\"17.5\" r=\"3.5\"/><circle cx=\"5.5\" cy=\"17.5\" r=\"3.5\"/>",
+  'car-front': "<path d=\"m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8\"/><path d=\"M7 14h.01\"/><path d=\"M17 14h.01\"/><rect width=\"18\" height=\"8\" x=\"3\" y=\"10\" rx=\"2\"/><path d=\"M5 18v2\"/><path d=\"M19 18v2\"/>",
+  'sprout': "<path d=\"M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3\"/><path d=\"M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4\"/><path d=\"M5 21h14\"/>",
+  'paw-print': "<circle cx=\"11\" cy=\"4\" r=\"2\"/><circle cx=\"18\" cy=\"8\" r=\"2\"/><circle cx=\"20\" cy=\"16\" r=\"2\"/><path d=\"M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z\"/>",
+  'package': "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/><path d=\"M12 22V12\"/><polyline points=\"3.29 7 12 12 20.71 7\"/><path d=\"m7.5 4.27 9 5.15\"/>",
+  'hospital': "<path d=\"M12 7v4\"/><path d=\"M14 21v-3a2 2 0 0 0-4 0v3\"/><path d=\"M14 9h-4\"/><path d=\"M18 11h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2\"/><path d=\"M18 21V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16\"/>",
+  'pill': "<path d=\"m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7\"/><path d=\"m8.5 8.5 7 7\"/>",
+  'sparkles': "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/><path d=\"M20 2v4\"/><path d=\"M22 4h-4\"/><circle cx=\"4\" cy=\"20\" r=\"2\"/>",
+  'scissors': "<circle cx=\"6\" cy=\"6\" r=\"3\"/><path d=\"M8.12 8.12 12 12\"/><path d=\"M20 4 8.12 15.88\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><path d=\"M14.8 14.8 20 20\"/>",
+};
+const ICON_OPTIONS = [
+  { emoji: '💧', icon: 'droplets', label: '水・加湿' },
+  { emoji: '🫧', icon: 'washing-machine', label: '洗濯機' },
+  { emoji: '❄️', icon: 'snowflake', label: 'エアコン' },
+  { emoji: '🌬️', icon: 'wind', label: '空気清浄機' },
+  { emoji: '🌀', icon: 'fan', label: '扇風機' },
+  { emoji: '🛁', icon: 'bath', label: 'お風呂' },
+  { emoji: '🚿', icon: 'shower-head', label: 'シャワー' },
+  { emoji: '🚽', icon: 'toilet', label: 'トイレ' },
+  { emoji: '🍳', icon: 'cooking-pot', label: 'キッチン' },
+  { emoji: '🧊', icon: 'refrigerator', label: '冷蔵庫' },
+  { emoji: '🧹', icon: 'brush-cleaning', label: '掃除' },
+  { emoji: '🧴', icon: 'spray-can', label: 'スプレー' },
+  { emoji: '🗑️', icon: 'trash-2', label: 'ゴミ' },
+  { emoji: '🧺', icon: 'shopping-basket', label: 'かご・日用品' },
+  { emoji: '👕', icon: 'shirt', label: '衣類' },
+  { emoji: '👟', icon: 'footprints', label: '靴' },
+  { emoji: '🛏️', icon: 'bed', label: '寝具' },
+  { emoji: '🛋️', icon: 'sofa', label: '家具' },
+  { emoji: '🪟', icon: 'grid-2x2', label: '窓' },
+  { emoji: '🏠', icon: 'house', label: '家' },
+  { emoji: '🔧', icon: 'wrench', label: '修理・工具' },
+  { emoji: '💡', icon: 'lightbulb', label: '照明' },
+  { emoji: '🔥', icon: 'flame', label: '火・暖房' },
+  { emoji: '🖥️', icon: 'monitor', label: 'パソコン' },
+  { emoji: '📱', icon: 'smartphone', label: 'スマホ' },
+  { emoji: '🚴', icon: 'bike', label: '自転車' },
+  { emoji: '🚗', icon: 'car-front', label: '車' },
+  { emoji: '🪴', icon: 'sprout', label: '植物' },
+  { emoji: '🐾', icon: 'paw-print', label: 'ペット' },
+  { emoji: '📦', icon: 'package', label: '荷物' },
+  { emoji: '🏥', icon: 'hospital', label: '病院' },
+  { emoji: '💊', icon: 'pill', label: '薬' },
+  { emoji: '✨', icon: 'sparkles', label: '美容' },
+  { emoji: '✂️', icon: 'scissors', label: '散髪' },
+];
+const normEmoji = (e) => String(e || '').replace(/️/g, '');
+const ICON_BY_EMOJI = new Map(ICON_OPTIONS.map(o => [normEmoji(o.emoji), o]));
+/** カテゴリの絵文字を線の絵にして返す（対応表にない絵文字はそのまま表示） */
+function catIconHtml(emoji, cls = 'line-icon') {
+  const o = ICON_BY_EMOJI.get(normEmoji(emoji || '🏠'));
+  if (!o) return `<span class="emoji-icon">${escapeHtml(emoji)}</span>`;
+  return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[o.icon]}</svg>`;
+}
 const BAR_COLOR = { overdue: '#c0392b', today: '#d4874a', soon: '#d4874a', ok: '#5a9e6f' };
 
 function renderApp() {
@@ -819,7 +908,7 @@ function renderDueCard(due, items) {
   list.forEach(({ cat, task, st }) => {
     html += `<li class="alert-item">
       <button type="button" class="alert-info" data-action="editTask" data-cat="${attr(cat.id)}" data-task="${attr(task.id)}">
-        <span class="alert-cat">${escapeHtml(cat.icon || '')} ${escapeHtml(cat.name)}</span>
+        <span class="alert-cat">${catIconHtml(cat.icon, 'line-icon line-icon-sm')}${escapeHtml(cat.name)}</span>
         <span class="alert-name">${escapeHtml(task.name)}</span>
         <span class="pill pill-${st.key}" style="margin-top:0.3rem">${st.label}</span>
       </button>
@@ -857,7 +946,7 @@ function renderCategory(cat, ci, visibleTasks) {
   let html = `<section class="category-card ${isOpen ? '' : 'closed'}" id="card-${id}">
     <div class="category-header">
       <button type="button" class="cat-toggle" data-action="toggleCat" data-cat="${id}" aria-expanded="${isOpen}" ${filter !== 'all' || sortMode ? 'disabled' : ''}>
-        <span class="category-icon">${escapeHtml(cat.icon || '🏠')}</span>
+        <span class="category-icon">${catIconHtml(cat.icon)}</span>
         <span class="category-name">${escapeHtml(cat.name)}</span>
         ${sortMode ? '' : `<span class="category-badge ${badgeClass}">${badgeText}</span>`}
         ${filter === 'all' && !sortMode ? `<span class="chevron ${isOpen ? 'open' : ''}">▶</span>` : ''}
@@ -953,7 +1042,7 @@ function openTaskSheet(catId, taskId) {
   const isNew = !task;
   const t = task || { name: '', cycle: 30, lastDone: todayStr(), memo: '' };
   openSheet({ type: 'task', catId, taskId: task?.id || null }, `
-    ${sheetHead(isNew ? `${escapeHtml(cat.icon || '')} ${escapeHtml(cat.name)} にタスクを追加` : 'タスクを編集')}
+    ${sheetHead(isNew ? `${catIconHtml(cat.icon, 'line-icon line-icon-sm')}${escapeHtml(cat.name)} にタスクを追加` : 'タスクを編集')}
     <form data-form="task" autocomplete="off">
       <label class="field"><span class="field-label">タスク名</span>
         <input class="input" name="taskName" type="text" required maxlength="60" value="${attr(t.name)}" placeholder="例: フィルター掃除" enterkeyhint="done"></label>
@@ -1024,14 +1113,16 @@ function openCategorySheet(catId) {
   const cat = catId ? appData.find(c => c.id === catId) : null;
   if (catId && !cat) return;
   const icon = cat ? (cat.icon || '🏠') : '🏠';
-  const opts = EMOJI_OPTIONS.includes(icon) ? EMOJI_OPTIONS : [icon, ...EMOJI_OPTIONS];
+  // 対応表にない絵文字（前に選んだもの）は、そのまま先頭に残して選べるようにする
+  const opts = ICON_BY_EMOJI.has(normEmoji(icon)) ? ICON_OPTIONS : [{ emoji: icon, label: icon }, ...ICON_OPTIONS];
+  const isSel = (e) => normEmoji(e) === normEmoji(icon);
   openSheet({ type: 'category', catId: cat?.id || null, icon }, `
     ${sheetHead(cat ? 'カテゴリを編集' : '新しいカテゴリ')}
     <form data-form="category" autocomplete="off">
       <label class="field"><span class="field-label">カテゴリ名</span>
         <input class="input" name="catName" type="text" required maxlength="30" value="${attr(cat?.name || '')}" placeholder="例: 洗濯機" enterkeyhint="done"></label>
       <div class="field"><span class="field-label">アイコン</span>
-        <div class="emoji-grid">${opts.map(e => `<button type="button" class="emoji-btn ${e === icon ? 'selected' : ''}" data-action="pickEmoji" data-emoji="${attr(e)}" aria-pressed="${e === icon}">${escapeHtml(e)}</button>`).join('')}</div>
+        <div class="emoji-grid">${opts.map(o => `<button type="button" class="emoji-btn ${isSel(o.emoji) ? 'selected' : ''}" data-action="pickEmoji" data-emoji="${attr(o.emoji)}" aria-pressed="${isSel(o.emoji)}" aria-label="${attr(o.label)}" title="${attr(o.label)}">${catIconHtml(o.emoji)}</button>`).join('')}</div>
       </div>
       <div class="btn-stack">
         <button type="submit" class="btn-primary">${cat ? '保存する' : '追加する'}</button>
